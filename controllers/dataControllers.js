@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const { v2: cloudinary } = require('cloudinary');
 const Data = require('../models/data');
 const msgs = require('../utilities/responseMessages');
 const { normalizePath, persistUploadedFile, removeUploadedFile } = require('../utilities/fileHelpers');
@@ -118,7 +119,24 @@ const downloadCv = async (req, res) => {
         }
 
         if (/^https?:\/\//i.test(data.cv)) {
-            const response = await fetch(data.cv);
+            let response = await fetch(data.cv);
+            if (!response.ok && data.cv.includes('res.cloudinary.com') && process.env.CLOUDINARY_API_SECRET) {
+                const match = /\/(raw|image)\/upload\/(?:v\d+\/)?(.+)$/.exec(data.cv);
+                if (match) {
+                    const resourceType = match[1];
+                    const publicId = match[2];
+                    cloudinary.config({
+                        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+                        api_key: process.env.CLOUDINARY_API_KEY,
+                        api_secret: process.env.CLOUDINARY_API_SECRET
+                    });
+                    const signedUrl = cloudinary.utils.private_download_url(publicId, '', {
+                        resource_type: resourceType,
+                        type: 'upload'
+                    });
+                    response = await fetch(signedUrl);
+                }
+            }
             if (!response.ok) {
                 return res.status(404).json({ msg: msgs.FAIL, error: 'CV file not found' });
             }
