@@ -9,13 +9,17 @@ const isCloudinaryEnabled = () => Boolean(
     process.env.CLOUDINARY_API_SECRET
 );
 
-if (isCloudinaryEnabled()) {
-    cloudinary.config({
-        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-        api_key: process.env.CLOUDINARY_API_KEY,
-        api_secret: process.env.CLOUDINARY_API_SECRET
-    });
-}
+const ensureCloudinaryConfigured = () => {
+    if (isCloudinaryEnabled()) {
+        cloudinary.config({
+            cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+            api_key: process.env.CLOUDINARY_API_KEY,
+            api_secret: process.env.CLOUDINARY_API_SECRET
+        });
+    }
+};
+
+ensureCloudinaryConfigured();
 
 /**
  * Normalize multer file path to forward-slash relative URL path (e.g. "uploads/123-img.png").
@@ -35,6 +39,7 @@ const persistUploadedFile = async (file, folder = 'portfolio') => {
         return uploadBufferToDrive(file);
     }
     if (isCloudinaryEnabled() && file.buffer) {
+        ensureCloudinaryConfigured();
         const isPdf = file.mimetype === 'application/pdf' || /\.pdf$/i.test(file.originalname || '');
         const resourceType = isPdf ? 'raw' : 'auto';
         const result = await new Promise((resolve, reject) => {
@@ -50,13 +55,26 @@ const persistUploadedFile = async (file, folder = 'portfolio') => {
 };
 
 /**
- * Safely delete a previously uploaded file from Google Drive or local ./uploads.
+ * Safely delete a previously uploaded file from Google Drive, Cloudinary, or local ./uploads.
  */
 const removeUploadedFile = (relativePath) => {
     if (!relativePath) return;
     if (relativePath.startsWith('media/drive/')) {
         const fileId = relativePath.replace('media/drive/', '').trim();
         deleteFromDrive(fileId).catch(() => {});
+        return;
+    }
+    if (relativePath.includes('res.cloudinary.com') && isCloudinaryEnabled()) {
+        const match = /\/(image|video|raw)\/upload\/(?:v\d+\/)?(.+)$/.exec(relativePath);
+        if (match) {
+            ensureCloudinaryConfigured();
+            const resourceType = match[1];
+            // For image/video, Cloudinary public_id excludes the extension; for raw, it includes it
+            const publicId = resourceType === 'raw'
+                ? match[2]
+                : match[2].replace(/\.[^/.]+$/, '');
+            cloudinary.uploader.destroy(publicId, { resource_type: resourceType }).catch(() => {});
+        }
         return;
     }
     if (/^https?:\/\//i.test(relativePath)) return;
