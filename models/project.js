@@ -32,6 +32,10 @@ const projectSchema = new mongoose.Schema({
     skills: {
         type: [String],
         default: []
+    },
+    liveUrl: {
+        type: String,
+        default: ''
     }
 }, { timestamps: true });
 
