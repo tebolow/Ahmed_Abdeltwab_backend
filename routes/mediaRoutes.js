@@ -1,7 +1,39 @@
 const express = require('express');
+const { v2: cloudinary } = require('cloudinary');
 const router = express.Router();
 const authMiddleware = require('../middlewares/authMiddleware');
 const { isDriveEnabled, getAccessToken, makeFilePublic, getDriveFileStream } = require('../utilities/driveClient');
+
+const isCloudinaryEnabled = () => Boolean(
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+);
+
+router.get('/cloudinary-signature', authMiddleware, (req, res) => {
+    try {
+        if (!isCloudinaryEnabled()) {
+            return res.status(200).json({ enabled: false });
+        }
+        const timestamp = Math.round(Date.now() / 1000);
+        const folder = String(req.query.folder || 'portfolio');
+        const signature = cloudinary.utils.api_sign_request(
+            { timestamp, folder },
+            process.env.CLOUDINARY_API_SECRET
+        );
+        res.status(200).json({
+            enabled: true,
+            cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+            apiKey: process.env.CLOUDINARY_API_KEY,
+            timestamp,
+            signature,
+            folder
+        });
+    } catch (error) {
+        console.error('Cloudinary signature error:', error.message);
+        res.status(500).json({ msg: 'fail', error: 'Failed to generate Cloudinary signature' });
+    }
+});
 
 router.get('/drive-token', authMiddleware, async (req, res) => {
     try {
