@@ -9,7 +9,11 @@ const { getDriveFileStream } = require('../utilities/driveClient');
 const getData = async (req, res) => {
     try {
         const data = await Data.findOne();
-        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+        if (req.query.fresh === '1') {
+            res.setHeader('Cache-Control', 'no-store');
+        } else {
+            res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
+        }
         res.status(200).json({
             msg: msgs.SUCESS,
             data: data || null
