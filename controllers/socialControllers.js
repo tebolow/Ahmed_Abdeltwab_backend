@@ -20,6 +20,7 @@ const addSocial = async (req, res) => {
 const getSocials = async (req, res) => {
     try {
         const socials = await Social.find();
+        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
         res.status(200).json({
             msg: msgs.SUCESS,
             data: socials
