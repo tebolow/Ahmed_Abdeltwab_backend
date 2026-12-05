@@ -64,7 +64,7 @@ const addProject = async (req, res) => {
 const getProjects = async (req, res) => {
     try {
         const projects = await Project.find().sort({ createdAt: -1 });
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
         res.status(200).json({
             msg: msgs.SUCESS,
             data: projects
@@ -87,7 +87,7 @@ const getProjectById = async (req, res) => {
                 error: 'Project not found'
             });
         }
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
         res.status(200).json({
             msg: msgs.SUCESS,
             data: project
@@ -191,7 +191,7 @@ const deleteProject = async (req, res) => {
         (project.imgs || []).forEach(removeUploadedFile);
         removeUploadedFile(project.video);
 
-        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
         res.status(200).json({
             msg: msgs.SUCESS,
             data: project
