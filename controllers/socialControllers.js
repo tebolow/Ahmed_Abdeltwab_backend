@@ -1,9 +1,11 @@
 const Social = require('../models/social');
 const msgs = require('../utilities/responseMessages');
+const { triggerRebuild } = require('../utilities/triggerRebuild');
 
 const addSocial = async (req, res) => {
     try {
         const created = await Social.create(req.body);
+        await triggerRebuild();
         res.status(201).json({
             msg: msgs.SUCESS,
             data: created
@@ -51,6 +53,7 @@ const updateSocial = async (req, res) => {
                 error: 'Social link not found'
             });
         }
+        await triggerRebuild();
         res.status(200).json({
             msg: msgs.SUCESS,
             data: updated
@@ -73,6 +76,7 @@ const deleteSocial = async (req, res) => {
                 error: 'Social link not found'
             });
         }
+        await triggerRebuild();
         res.status(200).json({
             msg: msgs.SUCESS,
             data: deleted

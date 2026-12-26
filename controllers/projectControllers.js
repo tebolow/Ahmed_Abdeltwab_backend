@@ -1,6 +1,7 @@
 const Project = require('../models/project');
 const msgs = require('../utilities/responseMessages');
 const { persistUploadedFile, removeUploadedFile } = require('../utilities/fileHelpers');
+const { triggerRebuild } = require('../utilities/triggerRebuild');
 
 const parseSkills = (rawSkills) => {
     if (!rawSkills) return [];
@@ -48,6 +49,8 @@ const addProject = async (req, res) => {
             video: videoPath,
             skills
         });
+
+        await triggerRebuild();
 
         res.status(201).json({
             msg: msgs.SUCESS,
@@ -97,6 +100,8 @@ const getProjectById = async (req, res) => {
         } else {
             res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
         }
+        await triggerRebuild();
+
         res.status(200).json({
             msg: msgs.SUCESS,
             data: project
@@ -174,6 +179,8 @@ const updateProject = async (req, res) => {
             { new: true, runValidators: true }
         );
 
+        await triggerRebuild();
+
         res.status(200).json({
             msg: msgs.SUCESS,
             data: updated
@@ -206,6 +213,8 @@ const deleteProject = async (req, res) => {
         } else {
             res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
         }
+        await triggerRebuild();
+
         res.status(200).json({
             msg: msgs.SUCESS,
             data: project

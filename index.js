@@ -47,10 +47,18 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-let seededOnce = false;
 app.use(async (req, res, next) => {
     try {
         await DBConnect();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
+
+let seededOnce = false;
+const ensureAdminSeeded = async (req, res, next) => {
+    try {
         if (!seededOnce) {
             await seedInitialAdmin();
             seededOnce = true;
@@ -59,7 +67,7 @@ app.use(async (req, res, next) => {
     } catch (err) {
         next(err);
     }
-});
+};
 
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -90,7 +98,7 @@ app.get('/health', (req, res) => {
 app.use('/auth/login', authLimiter);
 app.use('/contacts/addContact', contactLimiter);
 
-app.use('/auth', authRoutes);
+app.use('/auth', ensureAdminSeeded, authRoutes);
 app.use('/data', dataRoutes);
 app.use('/contacts', contactRoutes);
 app.use('/projects', projectRoutes);

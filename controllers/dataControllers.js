@@ -5,6 +5,7 @@ const Data = require('../models/data');
 const msgs = require('../utilities/responseMessages');
 const { normalizePath, persistUploadedFile, removeUploadedFile } = require('../utilities/fileHelpers');
 const { getDriveFileStream } = require('../utilities/driveClient');
+const { triggerRebuild } = require('../utilities/triggerRebuild');
 
 const getData = async (req, res) => {
     try {
@@ -89,6 +90,8 @@ const editData = async (req, res) => {
         } else {
             saved = await Data.findByIdAndUpdate(existing._id, payload, { new: true, runValidators: true });
         }
+
+        await triggerRebuild();
 
         res.status(200).json({
             msg: msgs.SUCESS,
@@ -187,6 +190,8 @@ const updateFilters = async (req, res) => {
             { portfolioFilters: filters },
             { new: true }
         );
+        await triggerRebuild();
+
         res.status(200).json({
             msg: msgs.SUCESS,
             data: updated
